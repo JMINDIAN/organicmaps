@@ -4,6 +4,8 @@
 #include "base/string_utils.hpp"
 
 #include <cmath>
+#include <iomanip>
+#include <sstream>
 #include <string>
 
 namespace utm_mgrs_utils
@@ -139,11 +141,10 @@ UTMPoint LatLonToUtm(double lat, double lon)
 // Generate UTM string from UTM point parameters.
 std::string UTMtoStr(UTMPoint const & point)
 {
-  // Easting and northing are rounded to nearest integer. Because of that in some cases
-  // last 5 digits of UTM and MGRS coordinates could differ (inaccuracy is no more then 1 meter).
-  // Some UTM converters truncate easting and northing instead of rounding. Consider this option.
-  return std::to_string(point.zoneNumber) + point.zoneLetter + ' ' + std::to_string(std::lround(point.easting)) + ' ' +
-         std::to_string(std::lround(point.northing));
+  std::ostringstream out;
+  out << point.zoneNumber << point.zoneLetter << ' ' << std::fixed << std::setprecision(3) << point.easting << ' '
+      << point.northing;
+  return out.str();
 }
 
 // Build 2 chars string with MGRS 100k designator.

@@ -147,13 +147,13 @@ UNIT_TEST(CoordinateFormats_GoldenStrings)
   TEST_EQUAL(Display(CoordinatesFormat::LatLonDecimal, kLondon, london), "51.5074, -0.1278", ());
   TEST_EQUAL(Display(CoordinatesFormat::OLCFull, kLondon, london), "9C3XGV4C+XV", ());
   TEST_EQUAL(Display(CoordinatesFormat::OSMLink, kLondon, london), "https://osm.org/go/euu4gZqx-?m", ());
-  TEST_EQUAL(Display(CoordinatesFormat::UTM, kLondon, london), "UTM: 30U 699316 5710164", ());
+  TEST_EQUAL(Display(CoordinatesFormat::UTM, kLondon, london), "UTM: 30U 699316.234 5710164.386", ());
   TEST_EQUAL(Display(CoordinatesFormat::MGRS, kLondon, london), "MGRS: 30U XC 99316 10163", ());
   TEST_EQUAL(Display(CoordinatesFormat::OSGB, kLondon, london), "OSGB: TQ 3002 8038", ());
 
   std::string_view const edinburgh = "UK_Scotland_North";
   TEST_EQUAL(Display(CoordinatesFormat::LatLonDMS, kEdinburgh, edinburgh), "55°57′11.88″N 03°11′17.88″W", ());
-  TEST_EQUAL(Display(CoordinatesFormat::UTM, kEdinburgh, edinburgh), "UTM: 30U 488242 6200898", ());
+  TEST_EQUAL(Display(CoordinatesFormat::UTM, kEdinburgh, edinburgh), "UTM: 30U 488241.991 6200898.033", ());
   TEST_EQUAL(Display(CoordinatesFormat::OSGB, kEdinburgh, edinburgh), "OSGB: NT 2589 7400", ());
 
   // At the pole the region-independent formats still work; UTM/MGRS/OSGB drop out (no "N/A" row).
