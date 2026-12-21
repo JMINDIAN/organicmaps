@@ -1708,6 +1708,11 @@ void KmlParser::CharData(std::string & value)
           ParseLineString(value);
       }
     }
+    else if (pppTag == kPlacemark && ppTag == kExtendedData &&
+             ((prevTag == "Data" && currTag == "value") || currTag == "SimpleData") && m_extendedDataValue.empty())
+    {
+      m_extendedDataValue = value;
+    }
     else if (pppTag == kPlacemark)
     {
       if (ppTag == kExtendedData)
@@ -1756,11 +1761,6 @@ void KmlParser::CharData(std::string & value)
       {
         m_currentTrackStopName = value;
       }
-    }
-    else if (pppTag == kPlacemark && ppTag == kExtendedData &&
-             ((prevTag == "Data" && currTag == "value") || currTag == "SimpleData") && m_extendedDataValue.empty())
-    {
-      m_extendedDataValue = value;
     }
   }
 }
