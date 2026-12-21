@@ -16,6 +16,76 @@
       android:layout_width="match_parent"
       android:layout_height="match_parent" />
 
+    <app.organicmaps.widget.MapTargetLineView
+      android:id="@+id/map_target_line"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:importantForAccessibility="no" />
+
+    <View
+      android:layout_width="8dp"
+      android:layout_height="8dp"
+      android:layout_centerInParent="true"
+      android:background="@drawable/center_dot"
+      android:importantForAccessibility="no" />
+
+    <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_alignParentTop="true"
+      android:layout_marginStart="@dimen/margin_base"
+      android:layout_marginEnd="@dimen/margin_base"
+      android:layout_marginTop="@dimen/margin_base"
+      android:background="?menuBackground"
+      android:elevation="4dp"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      android:paddingStart="@dimen/margin_base"
+      android:paddingEnd="@dimen/margin_base"
+      android:paddingTop="@dimen/margin_half"
+      android:paddingBottom="@dimen/margin_half">
+
+      <TextView
+        android:id="@+id/coordinate_readout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="?android:textColorPrimary"
+        android:textSize="@dimen/text_size_body_3" />
+
+      <TextView
+        android:id="@+id/add_point"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?clickableBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:paddingStart="@dimen/margin_base"
+        android:paddingEnd="@dimen/margin_base"
+        android:paddingTop="@dimen/margin_half"
+        android:paddingBottom="@dimen/margin_half"
+        android:text="@string/add_point"
+        android:textColor="?colorPrimary" />
+    </LinearLayout>
+
+    <TextView
+      android:id="@+id/target_readout"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_alignParentTop="true"
+      android:layout_centerHorizontal="true"
+      android:layout_marginTop="56dp"
+      android:background="?menuBackground"
+      android:elevation="4dp"
+      android:paddingStart="@dimen/margin_base"
+      android:paddingEnd="@dimen/margin_base"
+      android:paddingTop="@dimen/margin_half"
+      android:paddingBottom="@dimen/margin_half"
+      android:textColor="?android:textColorPrimary"
+      android:visibility="gone" />
+
     <include
       android:id="@+id/onmap_downloader"
       layout="@layout/onmap_downloader"

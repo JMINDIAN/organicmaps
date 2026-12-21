@@ -158,6 +158,7 @@ private:
   std::string m_styleId;
   std::string m_mapStyleId;
   std::string m_styleUrlKey;
+  std::string m_extendedDataValue;
   std::map<std::string, uint32_t, std::less<>> m_styleUrl2Color;
   std::map<std::string, uint32_t, std::less<>> m_styleUrl2IconColor;
   std::map<std::string, double, std::less<>> m_styleUrl2Width;
@@ -209,12 +210,8 @@ public:
     KmlParser parser(m_fileData);
     if (!ParseXML(src, parser, true))
     {
-      // Print corrupted KML file for debug and restore purposes.
-      std::string kmlText;
-      reader.ReadAsString(kmlText);
-      if (!kmlText.empty() && kmlText[0] == '<')
-        LOG(LWARNING, (kmlText));
-      MYTHROW(DeserializeException, ("Could not parse KML."));
+      // Keep all complete features parsed before a malformed tag instead of rejecting the file.
+      LOG(LWARNING, ("Could not parse the remainder of KML; keeping features parsed so far"));
     }
 
     parser.ResolveAreaStyles();

@@ -1864,6 +1864,11 @@ bool Framework::GetDistanceAndAzimut(m2::PointD const & point, double lat, doubl
   return (d < 25000.0);
 }
 
+m2::PointD Framework::GtoP(m2::PointD const & p) const
+{
+  return m_currentModelView.GtoP(p);
+}
+
 m2::PointD Framework::PtoG(m2::PointD const & p) const
 {
   auto pt = m_currentModelView.PtoG(p);

@@ -490,6 +490,48 @@ std::string SerializeKmlText(kml::FileData & data)
 }
 }  // namespace
 
+UNIT_TEST(Kml_Import_PlaceMarkFallbackNames)
+{
+  auto const data = ParseKmlText(WrapKmlDoc(
+      "<Placemark><name>47.2, 8.5</name><description><![CDATA[<b>Lake View</b><br>Extra details]]></description>"
+      "<Point><coordinates>8.5,47.2</coordinates></Point></Placemark>"
+      "<Placemark><description>First line\nSecond line</description>"
+      "<Point><coordinates>8.6,47.3</coordinates></Point></Placemark>"
+      "<Placemark><ExtendedData><Data name=\"title\"><value>Extended title</value></Data></ExtendedData>"
+      "<Point><coordinates>8.7,47.4</coordinates></Point></Placemark>"
+      "<Placemark><name>Useful name</name><description>Ignored description</description>"
+      "<Point><coordinates>8.8,47.5</coordinates></Point></Placemark>"));
+
+  TEST_EQUAL(data.m_bookmarksData.size(), 4, ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[0].m_name), "Lake View", ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[1].m_name), "First line", ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[2].m_name), "Extended title", ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[3].m_name), "Useful name", ());
+}
+
+UNIT_TEST(Kml_Import_LineStringDoesNotCreateBookmarksForVertices)
+{
+  auto const data = ParseKmlText(WrapKmlDoc(
+      "<Placemark><name>Route</name><LineString><coordinates>8.5,47.2 8.6,47.3 8.7,47.4</coordinates></LineString>"
+      "</Placemark>"));
+
+  TEST(data.m_bookmarksData.empty(), ());
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  TEST_EQUAL(data.m_tracksData.front().m_geometry.m_lines.front().size(), 3, ());
+}
+
+UNIT_TEST(Kml_Import_KeepsCompleteFeaturesBeforeMalformedTag)
+{
+  std::string const input = WrapKmlDoc(
+      "<Placemark><name>Complete</name><Point><coordinates>27.55,53.89</coordinates></Point></Placemark>"
+      "<Placemark><name>Broken</wrong></Placemark>");
+
+  kml::FileData data;
+  TEST_NO_THROW(data = ParseKmlText(input), ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData.front().m_name), "Complete", ());
+}
+
 // Route stops and the router type stored in a track survive the KML text round-trip. The '&' in
 // the values (cannot come from routing::ToString, but KML files are edited by hand) checks that
 // both fields are escaped on write, so the KML stays well-formed.

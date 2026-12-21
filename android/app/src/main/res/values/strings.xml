@@ -9,6 +9,14 @@
     <!-- Button which deletes downloaded country -->
     <string name="delete">Delete</string>
     <string name="download_maps">Download Maps</string>
+    <string name="add_point">Add Point</string>
+    <string name="set_as_target">Set as Target</string>
+    <string name="coordinate_input_hint">Enter UTM or latitude, longitude</string>
+    <string name="invalid_coordinate">Enter a valid UTM or latitude, longitude coordinate.</string>
+    <string name="target_measurement">Distance: %1$s • Bearing: %2$.1f°</string>
+    <string name="target_waiting_for_location">Target set • Waiting for location</string>
+    <string name="coordinate_center_utm">UTM: %1$s</string>
+    <string name="coordinate_center_latlon">LatLon: %1$s</string>
     <!-- Settings/Downloader - info for country when download fails -->
     <string name="download_has_failed">Download has failed. Tap to try again.</string>
     <!-- Settings/Downloader - info for country which started downloading -->

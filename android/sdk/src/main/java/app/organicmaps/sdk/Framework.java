@@ -113,6 +113,13 @@ public class Framework
   @Size(2)
   public static native double[] nativeGetScreenRectCenter();
 
+  @Size(2)
+  public static native double[] nativeGetScreenPointFromLatLon(double lat, double lon);
+
+  @Nullable
+  @Size(2)
+  public static native double[] nativeUtmToLatLon(double easting, double northing, int zoneNumber, char zoneLetter);
+
   public static native DistanceAndAzimut nativeGetDistanceAndAzimuth(double dstMerX, double dstMerY, double srcLat,
                                                                      double srcLon, double north);
 
@@ -123,6 +130,7 @@ public class Framework
   // Stable id of place_page::CoordinatesFormat::LatLonDecimal - the always-available default format.
   // Keep in sync with the C++ enum in libs/map/place_page_info.hpp.
   public static final int COORDINATES_FORMAT_DECIMAL = 1;
+  public static final int COORDINATES_FORMAT_UTM = 4;
 
   // Bare coordinate value ("SW 7400 4210") for the given stable format id (see place_page::CoordinatesFormat).
   // Returns null if the format is unavailable at this location; used for the route point titles (decimal).

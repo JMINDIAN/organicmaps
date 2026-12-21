@@ -571,6 +571,7 @@ public:
 
   /// @name Screen pixel to geo point conversions.
   /// @{
+  m2::PointD GtoP(m2::PointD const & p) const;
   m2::PointD PtoG(m2::PointD const & p) const;
   m2::PointD P3dtoG(m2::PointD const & p) const;
   /// @}
