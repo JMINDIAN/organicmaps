@@ -1172,7 +1172,7 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetScreenRectCen
 }
 
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetScreenPointFromLatLon(JNIEnv * env, jclass,
-                                                                                          jdouble lat, jdouble lon)
+                                                                                         jdouble lat, jdouble lon)
 {
   m2::PointD const point = frm()->GtoP(mercator::FromLatLon(lat, lon));
   double const xy[] = {point.x, point.y};

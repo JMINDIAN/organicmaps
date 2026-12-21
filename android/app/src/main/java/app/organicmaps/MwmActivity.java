@@ -1054,8 +1054,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     findViewById(R.id.add_point).setOnClickListener(view -> showCoordinateInputDialog());
     mLatestLocation = MwmApplication.from(this).getLocationHelper().getSavedLocation();
     restoreTarget();
-    mCoordinateRefreshRunnable = new Runnable()
-    {
+    mCoordinateRefreshRunnable = new Runnable() {
       @Override
       public void run()
       {
@@ -1077,8 +1076,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     {
       final double constLat = Double.parseDouble(lat);
       final double constLon = Double.parseDouble(lon);
-      if (Double.isFinite(constLat) && Double.isFinite(constLon) && constLat >= -85.05112878 &&
-          constLat <= 85.05112878 && constLon >= -180 && constLon <= 180)
+      if (Double.isFinite(constLat) && Double.isFinite(constLon) && constLat >= -85.05112878 && constLat <= 85.05112878
+          && constLon >= -180 && constLon <= 180)
       {
         mTargetLat = constLat;
         mTargetLon = constLon;
@@ -1107,8 +1106,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
       mCoordinateReadout.setText(getString(R.string.coordinate_center_latlon, decimal));
     }
 
-    if (mTargetReadout == null || mTargetLineView == null || !Double.isFinite(mTargetLat) ||
-        !Double.isFinite(mTargetLon))
+    if (mTargetReadout == null || mTargetLineView == null || !Double.isFinite(mTargetLat)
+        || !Double.isFinite(mTargetLon))
       return;
 
     if (mLatestLocation == null)
@@ -1141,7 +1140,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
         .setTitle(R.string.add_point)
         .setView(input)
         .setNegativeButton(R.string.cancel, null)
-        .setPositiveButton(R.string.add_point, (dialog, which) -> applyTypedCoordinate(input.getText().toString(), false))
+        .setPositiveButton(R.string.add_point,
+                           (dialog, which) -> applyTypedCoordinate(input.getText().toString(), false))
         .setNeutralButton(R.string.set_as_target,
                           (dialog, which) -> applyTypedCoordinate(input.getText().toString(), true))
         .show();
@@ -1158,8 +1158,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
     if (setAsTarget)
     {
-      final String name = Framework.nativeFormatLatLon(coordinates[0], coordinates[1],
-                                                        Framework.COORDINATES_FORMAT_DECIMAL);
+      final String name =
+          Framework.nativeFormatLatLon(coordinates[0], coordinates[1], Framework.COORDINATES_FORMAT_DECIMAL);
       setTarget(coordinates[0], coordinates[1], name);
       return;
     }
@@ -1169,8 +1169,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   public void setTarget(double lat, double lon, @Nullable String name)
   {
-    if (!Double.isFinite(lat) || !Double.isFinite(lon) || lat < -85.05112878 || lat > 85.05112878 || lon < -180 ||
-        lon > 180)
+    if (!Double.isFinite(lat) || !Double.isFinite(lon) || lat < -85.05112878 || lat > 85.05112878 || lon < -180
+        || lon > 180)
     {
       Toast.makeText(this, R.string.invalid_coordinate, Toast.LENGTH_LONG).show();
       return;

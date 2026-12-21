@@ -762,7 +762,6 @@ std::string GetDescriptionName(std::string const & description)
   std::string text;
   bool insideTag = false;
   for (char c : description)
-  {
     if (c == '<')
       insideTag = true;
     else if (c == '>')
@@ -772,11 +771,9 @@ std::string GetDescriptionName(std::string const & description)
     }
     else if (!insideTag)
       text.push_back(c);
-  }
 
-  for (auto const & [encoded, decoded] :
-       {std::pair{"&nbsp;", " "}, std::pair{"&amp;", "&"}, std::pair{"&lt;", "<"}, std::pair{"&gt;", ">"},
-        std::pair{"&quot;", "\""}, std::pair{"&#39;", "'"}})
+  for (auto const & [encoded, decoded] : {std::pair{"&nbsp;", " "}, std::pair{"&amp;", "&"}, std::pair{"&lt;", "<"},
+                                          std::pair{"&gt;", ">"}, std::pair{"&quot;", "\""}, std::pair{"&#39;", "'"}})
   {
     for (size_t pos = text.find(encoded); pos != std::string::npos; pos = text.find(encoded, pos + decoded.size()))
       text.replace(pos, std::char_traits<char>::length(encoded), decoded);

@@ -13,8 +13,7 @@ public class CoordinateInputParserTest
   public void parsesDecimalLatLon()
   {
     assertArrayEquals(new double[] {47.3769, 8.5417}, CoordinateInputParser.parse("47.3769, 8.5417"), 0.0000001);
-    assertArrayEquals(new double[] {-33.8688, 151.2093}, CoordinateInputParser.parse("-33.8688 151.2093"),
-                      0.0000001);
+    assertArrayEquals(new double[] {-33.8688, 151.2093}, CoordinateInputParser.parse("-33.8688 151.2093"), 0.0000001);
   }
 
   @Test
