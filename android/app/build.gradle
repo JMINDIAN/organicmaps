@@ -2,6 +2,7 @@
 def taskName = getGradle().getStartParameter().getTaskRequests().toString().toLowerCase()
 def isFdroid = taskName.contains('fdroid')
 def isBeta = taskName.contains('beta')
+def playPublishingEnabled = !rootProject.hasProperty('skipPlayPublishing')
 
 // Firebase Crashlytics compile-time feature flag: -Pfirebase=true|false
 def googleFirebaseServicesFlag = findProperty('firebase')
@@ -12,7 +13,10 @@ ext.googleFirebaseServicesEnabled = googleFirebaseServicesFlag != null ?
     googleFirebaseServicesDefault
 
 apply plugin: 'com.android.application'
-apply plugin: 'com.github.triplet.play'
+if (playPublishingEnabled) {
+  apply plugin: 'com.github.triplet.play'
+  apply from: "${rootProject.rootDir}/groovy/play-publishing.gradle"
+}
 apply plugin: 'ru.cian.huawei-publish-gradle-plugin'
 
 if (googleFirebaseServicesEnabled) {
@@ -118,9 +122,11 @@ android {
     }
   }
 
-  playConfigs {
-    googleRelease {
-      enabled.set(true)
+  if (playPublishingEnabled) {
+    playConfigs {
+      googleRelease {
+        enabled.set(true)
+      }
     }
   }
 
@@ -391,14 +397,6 @@ tasks.register("prepareGoogleReleaseListing") {
       into targetDir
     }
   }
-}
-
-play {
-  enabled.set(false)
-  track.set('production')
-  defaultToAppBundles.set(true)
-  releaseStatus.set(ReleaseStatus.IN_PROGRESS)
-  serviceAccountCredentials.set(file('google-play.json'))
 }
 
 huaweiPublish {
