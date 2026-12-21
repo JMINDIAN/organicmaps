@@ -9,9 +9,8 @@ final class CoordinateInputParser
 {
   private static final Pattern LAT_LON =
       Pattern.compile("^\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\s*[, ]\\s*([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))\\s*$");
-  private static final Pattern UTM =
-      Pattern.compile("^\\s*(\\d{1,2})\\s*([C-HJ-NP-X])\\s+(\\d+(?:\\.\\d+)?)\\s+(\\d+(?:\\.\\d+)?)\\s*$",
-                      Pattern.CASE_INSENSITIVE);
+  private static final Pattern UTM = Pattern.compile(
+      "^\\s*(\\d{1,2})\\s*([C-HJ-NP-X])\\s+(\\d+(?:\\.\\d+)?)\\s+(\\d+(?:\\.\\d+)?)\\s*$", Pattern.CASE_INSENSITIVE);
 
   private CoordinateInputParser() {}
 
@@ -53,7 +52,7 @@ final class CoordinateInputParser
   private static boolean isValidLatLon(double lat, double lon)
   {
     return Double.isFinite(lat) && Double.isFinite(lon) && lat >= -85.05112878 && lat <= 85.05112878 && lon >= -180
-           && lon <= 180;
+ && lon <= 180;
   }
 
   static final class UtmCoordinates

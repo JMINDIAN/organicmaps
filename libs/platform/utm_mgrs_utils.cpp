@@ -38,15 +38,13 @@ double constexpr kN4 = kN3 * kThirdFlattening;
 double constexpr kN5 = kN4 * kThirdFlattening;
 double constexpr kN6 = kN5 * kThirdFlattening;
 double constexpr kRectifyingRadius =
-    kEarthEquatorialRadius / (1.0 + kThirdFlattening) *
-    (1.0 + kN2 / 4.0 + kN4 / 64.0 + kN6 / 256.0);
+    kEarthEquatorialRadius / (1.0 + kThirdFlattening) * (1.0 + kN2 / 4.0 + kN4 / 64.0 + kN6 / 256.0);
 
 // Kruger Transverse Mercator series through sixth order.
 std::array<double, 6> constexpr kAlpha = {
     kThirdFlattening / 2.0 - 2.0 * kN2 / 3.0 + 5.0 * kN3 / 16.0 + 41.0 * kN4 / 180.0 - 127.0 * kN5 / 288.0 +
         7891.0 * kN6 / 37800.0,
-    13.0 * kN2 / 48.0 - 3.0 * kN3 / 5.0 + 557.0 * kN4 / 1440.0 + 281.0 * kN5 / 630.0 -
-        1983433.0 * kN6 / 1935360.0,
+    13.0 * kN2 / 48.0 - 3.0 * kN3 / 5.0 + 557.0 * kN4 / 1440.0 + 281.0 * kN5 / 630.0 - 1983433.0 * kN6 / 1935360.0,
     61.0 * kN3 / 240.0 - 103.0 * kN4 / 140.0 + 15061.0 * kN5 / 26880.0 + 167603.0 * kN6 / 181440.0,
     49561.0 * kN4 / 161280.0 - 179.0 * kN5 / 168.0 + 6601661.0 * kN6 / 7257600.0,
     34729.0 * kN5 / 80640.0 - 3418889.0 * kN6 / 1995840.0,
@@ -276,9 +274,8 @@ std::optional<ms::LatLon> UTMtoLatLon(double easting, double northing, int zoneN
 
   double const tauPrime = std::sin(xiPrime) / std::hypot(std::sinh(etaPrime), std::cos(xiPrime));
   double const latitude = std::atan(TauFromTauPrime(tauPrime));
-  double const longitude =
-      NormalizeAngle(std::atan2(std::sinh(etaPrime), std::cos(xiPrime)) +
-                     math::DegToRad(static_cast<double>(ZoneNumberToCentralLon(zoneNumber))));
+  double const longitude = NormalizeAngle(std::atan2(std::sinh(etaPrime), std::cos(xiPrime)) +
+                                          math::DegToRad(static_cast<double>(ZoneNumberToCentralLon(zoneNumber))));
 
   return ms::LatLon(math::RadToDeg(latitude), math::RadToDeg(longitude));
 }
