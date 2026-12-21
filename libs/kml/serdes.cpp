@@ -775,10 +775,7 @@ std::string GetDescriptionName(std::string const & description)
   for (auto const & [encoded, decoded] : {std::pair{"&nbsp;", " "}, std::pair{"&amp;", "&"}, std::pair{"&lt;", "<"},
                                           std::pair{"&gt;", ">"}, std::pair{"&quot;", "\""}, std::pair{"&#39;", "'"}})
   {
-    for (size_t pos = text.find(encoded); pos != std::string::npos; pos = text.find(encoded, pos + decoded.size()))
-      text.replace(pos, std::char_traits<char>::length(encoded), decoded);
-  }
-
+    for (size_t pos = text.find(encoded); pos != std::string::npos; pos = text.find(encoded, pos + std::char_traits<char>::length(decoded)))
   size_t const lineEnd = text.find_first_of("\r\n");
   text.resize(lineEnd == std::string::npos ? text.size() : lineEnd);
   strings::Trim(text);
