@@ -499,7 +499,8 @@ UNIT_TEST(Kml_Import_PlaceMarkFallbackNames)
       "<Point><coordinates>8.6,47.3</coordinates></Point></Placemark>"
       "<Placemark><ExtendedData><Data name=\"title\"><value>Extended title</value></Data></ExtendedData>"
       "<Point><coordinates>8.7,47.4</coordinates></Point></Placemark>"
-      "<Placemark><ExtendedData><SchemaData><SimpleData name=\"title\">Schema title</SimpleData></SchemaData></ExtendedData>"
+      "<Placemark><ExtendedData><SchemaData><SimpleData name=\"title\">Schema "
+      "title</SimpleData></SchemaData></ExtendedData>"
       "<Point><coordinates>8.9,47.5</coordinates></Point></Placemark>"
       "<Placemark><name>Useful name</name><description>Ignored description</description>"
       "<Point><coordinates>8.8,47.5</coordinates></Point></Placemark>"));
