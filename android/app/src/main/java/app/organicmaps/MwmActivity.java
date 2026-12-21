@@ -1123,7 +1123,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     final double bearing = Math.toDegrees(measurement.getAzimuth());
     final double distanceMeters = Framework.nativeGetDistanceInMetersFromLatLon(
         mTargetLat, mTargetLon, mLatestLocation.getLatitude(), mLatestLocation.getLongitude());
-    final String preciseDistance = String.format(Locale.US, "%.3f\u00a0%s", distanceMeters, getString(R.string.m));
+    final String preciseDistance =
+        String.format(Locale.US, "%.3f\u00a0%s", distanceMeters, getString(app.organicmaps.sdk.R.string.m));
     final String measurementText =
         getString(R.string.target_measurement, preciseDistance, bearing);
     mTargetReadout.setText(TextUtils.isEmpty(mTargetName) ? measurementText : mTargetName + ": " + measurementText);
