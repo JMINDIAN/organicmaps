@@ -1041,6 +1041,13 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetDistanceAndAzimuth
   return Java_app_organicmaps_sdk_Framework_nativeGetDistanceAndAzimuth(env, clazz, merX, merY, cLat, cLon, north);
 }
 
+JNIEXPORT jdouble Java_app_organicmaps_sdk_Framework_nativeGetDistanceInMetersFromLatLon(JNIEnv *, jclass, jdouble lat1,
+                                                                                           jdouble lon1, jdouble lat2,
+                                                                                           jdouble lon2)
+{
+  return ms::DistanceOnEarth(lat1, lon1, lat2, lon2);
+}
+
 // Resolve the mwm region id for a point; needed to gate region-specific formats (e.g. OS Grid).
 static storage::CountryId RegionAt(jdouble lat, jdouble lon)
 {
