@@ -737,9 +737,19 @@ bool ParsePoint(std::string_view s, char const * delim, m2::PointD & pt)
 bool LooksLikeCoordinateName(std::string const & name)
 {
   strings::SimpleTokenizer iter(name, ",");
+  if (!iter)
+    return false;
+
+  std::string_view firstToken = *iter;
+  strings::Trim(firstToken);
   double first;
   double second;
-  if (!iter || !strings::to_double(*iter, first) || !++iter || !strings::to_double(*iter, second) || ++iter)
+  if (!strings::to_double(firstToken, first) || !++iter)
+    return false;
+
+  std::string_view secondToken = *iter;
+  strings::Trim(secondToken);
+  if (!strings::to_double(secondToken, second) || ++iter)
     return false;
 
   return (std::abs(first) <= 90.0 && std::abs(second) <= 180.0) ||
@@ -775,8 +785,11 @@ std::string GetDescriptionName(std::string const & description)
   for (auto const & [encoded, decoded] : {std::pair{"&nbsp;", " "}, std::pair{"&amp;", "&"}, std::pair{"&lt;", "<"},
                                           std::pair{"&gt;", ">"}, std::pair{"&quot;", "\""}, std::pair{"&#39;", "'"}})
   {
-  for (size_t pos = text.find(encoded); pos != std::string::npos; pos = text.find(encoded, pos + std::char_traits<char>::length(decoded)))
-          text.replace(pos, std::char_traits<char>::length(encoded), decoded);
+    for (size_t pos = text.find(encoded); pos != std::string::npos;
+         pos = text.find(encoded, pos + std::char_traits<char>::length(decoded)))
+    {
+      text.replace(pos, std::char_traits<char>::length(encoded), decoded);
+    }
   }
   size_t const lineEnd = text.find_first_of("\r\n");
   text.resize(lineEnd == std::string::npos ? text.size() : lineEnd);
