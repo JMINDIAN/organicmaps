@@ -36,8 +36,8 @@ std::string FormatUTM(double lat, double lon);
  */
 std::string FormatMGRS(double lat, double lon, int prec);
 
-// Covevrt UTM coordinates to Lat Lon. If UTM parameters are invalid function returns false
-std::optional<ms::LatLon> UTMtoLatLon(int easting, int northing, int zone_code, char zone_letter);
+// Convert UTM coordinates to Lat Lon, retaining sub-meter easting and northing precision.
+std::optional<ms::LatLon> UTMtoLatLon(double easting, double northing, int zone_code, char zone_letter);
 
 // Covevrt MGRS coordinates to Lat Lon. If parameters are invalid function returns false
 std::optional<ms::LatLon> MGRStoLatLon(int easting, int northing, int zoneCode, char zone_letter, char squareCode[2]);

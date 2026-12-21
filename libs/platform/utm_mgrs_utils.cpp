@@ -3,6 +3,7 @@
 #include "base/math.hpp"
 #include "base/string_utils.hpp"
 
+#include <array>
 #include <cmath>
 #include <iomanip>
 #include <sstream>
@@ -25,29 +26,63 @@ struct UTMPoint
   char zoneLetter;
 };
 
-double constexpr K0 = 0.9996;     // The scale factor at the central meridian.
-double constexpr E = 0.00669438;  // The square of the eccentricity for the WGS84 ellipsoid.
-double constexpr E2 = E * E;
-double constexpr E3 = E2 * E;
-double constexpr E_P2 = E / (1 - E);
-double constexpr R = 6378137.0;  // The Earth equitorial radius for the WGS84 ellipsoid.
+double constexpr kScale = 0.9996;
+double constexpr kWgs84Flattening = 1.0 / 298.257223563;
+double constexpr kWgs84EccentricitySquared = kWgs84Flattening * (2.0 - kWgs84Flattening);
+double constexpr kWgs84Eccentricity = 0.0818191908426214943348;
+double constexpr kEarthEquatorialRadius = 6378137.0;
+double constexpr kThirdFlattening = kWgs84Flattening / (2.0 - kWgs84Flattening);
+double constexpr kN2 = kThirdFlattening * kThirdFlattening;
+double constexpr kN3 = kN2 * kThirdFlattening;
+double constexpr kN4 = kN3 * kThirdFlattening;
+double constexpr kN5 = kN4 * kThirdFlattening;
+double constexpr kN6 = kN5 * kThirdFlattening;
+double constexpr kRectifyingRadius =
+    kEarthEquatorialRadius / (1.0 + kThirdFlattening) *
+    (1.0 + kN2 / 4.0 + kN4 / 64.0 + kN6 / 256.0);
 
-double constexpr SQRT_E = 0.996647189;  // sqrt(1 - E)
-double constexpr _E = (1 - SQRT_E) / (1 + SQRT_E);
-double constexpr _E2 = _E * _E;
-double constexpr _E3 = _E2 * _E;
-double constexpr _E4 = _E3 * _E;
-double constexpr _E5 = _E4 * _E;
+// Kruger Transverse Mercator series through sixth order.
+std::array<double, 6> constexpr kAlpha = {
+    kThirdFlattening / 2.0 - 2.0 * kN2 / 3.0 + 5.0 * kN3 / 16.0 + 41.0 * kN4 / 180.0 - 127.0 * kN5 / 288.0 +
+        7891.0 * kN6 / 37800.0,
+    13.0 * kN2 / 48.0 - 3.0 * kN3 / 5.0 + 557.0 * kN4 / 1440.0 + 281.0 * kN5 / 630.0 -
+        1983433.0 * kN6 / 1935360.0,
+    61.0 * kN3 / 240.0 - 103.0 * kN4 / 140.0 + 15061.0 * kN5 / 26880.0 + 167603.0 * kN6 / 181440.0,
+    49561.0 * kN4 / 161280.0 - 179.0 * kN5 / 168.0 + 6601661.0 * kN6 / 7257600.0,
+    34729.0 * kN5 / 80640.0 - 3418889.0 * kN6 / 1995840.0,
+    212378941.0 * kN6 / 319334400.0};
+std::array<double, 6> constexpr kBeta = {
+    kThirdFlattening / 2.0 - 2.0 * kN2 / 3.0 + 37.0 * kN3 / 96.0 - kN4 / 360.0 - 81.0 * kN5 / 512.0 +
+        96199.0 * kN6 / 604800.0,
+    kN2 / 48.0 + kN3 / 15.0 - 437.0 * kN4 / 1440.0 + 46.0 * kN5 / 105.0 - 1118711.0 * kN6 / 3870720.0,
+    17.0 * kN3 / 480.0 - 37.0 * kN4 / 840.0 - 209.0 * kN5 / 4480.0 + 5569.0 * kN6 / 90720.0,
+    4397.0 * kN4 / 161280.0 - 11.0 * kN5 / 504.0 - 830251.0 * kN6 / 7257600.0,
+    4583.0 * kN5 / 161280.0 - 108847.0 * kN6 / 3991680.0,
+    20648693.0 * kN6 / 638668800.0};
 
-double constexpr M1 = (1.0 - E / 4.0 - 3.0 * E2 / 64.0 - 5.0 * E3 / 256.0);
-double constexpr M2 = (3.0 * E / 8.0 + 3.0 * E2 / 32.0 + 45.0 * E3 / 1024.0);
-double constexpr M3 = (15.0 * E2 / 256.0 + 45.0 * E3 / 1024.0);
-double constexpr M4 = (35.0 * E3 / 3072.0);
+double TauPrime(double tau)
+{
+  double const tauRoot = std::hypot(1.0, tau);
+  double const sigma = std::sinh(kWgs84Eccentricity * std::atanh(kWgs84Eccentricity * tau / tauRoot));
+  return tau * std::hypot(1.0, sigma) - sigma * tauRoot;
+}
 
-double constexpr P2 = (3.0 / 2.0 * _E - 27.0 / 32.0 * _E3 + 269.0 / 512.0 * _E5);
-double constexpr P3 = (21.0 / 16.0 * _E2 - 55.0 / 32.0 * _E4);
-double constexpr P4 = (151.0 / 96.0 * _E3 - 417.0 / 128.0 * _E5);
-double constexpr P5 = (1097.0 / 512.0 * _E4);
+double TauFromTauPrime(double tauPrime)
+{
+  double tau = tauPrime / (1.0 - kWgs84EccentricitySquared);
+  for (size_t i = 0; i < 5; ++i)
+  {
+    double const tauRoot = std::hypot(1.0, tau);
+    double const tauPrimeRoot = std::hypot(1.0, tauPrime);
+    double const derivative = (1.0 - kWgs84EccentricitySquared) * tauRoot * tauPrimeRoot /
+                              (1.0 + (1.0 - kWgs84EccentricitySquared) * tau * tau);
+    double const correction = (TauPrime(tau) - tauPrime) / derivative;
+    tau -= correction;
+    if (std::abs(correction) < 1e-14)
+      break;
+  }
+  return tau;
+}
 
 int constexpr kInvalidEastingNorthing = -1;
 
@@ -92,46 +127,29 @@ int ZoneNumberToCentralLon(int zoneNumber)
   return (zoneNumber - 1) * 6 - 180 + 3;
 }
 
-// Main algorithm. Formulas source: https://github.com/Turbo87/utm
 UTMPoint LatLonToUtm(double lat, double lon)
 {
-  using std::sin, std::cos, std::sqrt;
-
-  double const latRad = math::DegToRad(lat);
-  double const latSin = sin(latRad);
-  double const latCos = cos(latRad);
-
-  double const latTan = latSin / latCos;
-  double const latTan2 = latTan * latTan;
-  double const latTan4 = latTan2 * latTan2;
-
   int const zoneNumber = LatLonToZoneNumber(lat, lon);
   auto const zoneLetter = LatitudeToZoneLetter(lat);
   ASSERT(zoneLetter, (lat));
 
-  double const lonRad = math::DegToRad(lon);
-  double const centralLon = ZoneNumberToCentralLon(zoneNumber);
-  double const centralLonRad = math::DegToRad(centralLon);
+  double const latRad = math::DegToRad(lat);
+  double const lonDelta = NormalizeAngle(math::DegToRad(lon - ZoneNumberToCentralLon(zoneNumber)));
+  double const tauPrime = TauPrime(std::tan(latRad));
+  double const xiPrime = std::atan2(tauPrime, std::cos(lonDelta));
+  double const etaPrime = std::asinh(std::sin(lonDelta) / std::hypot(tauPrime, std::cos(lonDelta)));
 
-  double const n = R / sqrt(1.0 - E * latSin * latSin);
-  double const c = E_P2 * latCos * latCos;
+  double xi = xiPrime;
+  double eta = etaPrime;
+  for (size_t i = 0; i < kAlpha.size(); ++i)
+  {
+    double const order = 2.0 * (i + 1);
+    xi += kAlpha[i] * std::sin(order * xiPrime) * std::cosh(order * etaPrime);
+    eta += kAlpha[i] * std::cos(order * xiPrime) * std::sinh(order * etaPrime);
+  }
 
-  double const a = latCos * NormalizeAngle(lonRad - centralLonRad);
-  double const a2 = a * a;
-  double const a3 = a2 * a;
-  double const a4 = a3 * a;
-  double const a5 = a4 * a;
-  double const a6 = a5 * a;
-
-  double const m = R * (M1 * latRad - M2 * sin(2 * latRad) + M3 * sin(4 * latRad) - M4 * sin(6 * latRad));
-
-  double const easting =
-      K0 * n * (a + a3 / 6 * (1 - latTan2 + c) + a5 / 120 * (5 - 18 * latTan2 + latTan4 + 72 * c - 58 * E_P2)) +
-      500000.0;
-
-  double northing = K0 * (m + n * latTan *
-                                  (a2 / 2 + a4 / 24 * (5 - latTan2 + 9 * c + 4 * c * c) +
-                                   a6 / 720 * (61 - 58 * latTan2 + latTan4 + 600 * c - 330 * E_P2)));
+  double const easting = kScale * kRectifyingRadius * eta + 500000.0;
+  double northing = kScale * kRectifyingRadius * xi;
   if (lat < 0.0)
     northing += 10000000.0;
 
@@ -221,10 +239,10 @@ std::string UTMtoMgrsStr(UTMPoint const & point, int precision)
 }
 }  // namespace
 
-// Convert UTM parameters to lat,lon for WSG 84 ellipsoid.
+// Convert UTM parameters to lat,lon for WGS 84 ellipsoid.
 // If UTM parameters are valid lat and lon references are used to output calculated coordinates.
 // Otherwise function returns empty optional.
-std::optional<ms::LatLon> UTMtoLatLon(int easting, int northing, int zoneNumber, char zoneLetter)
+std::optional<ms::LatLon> UTMtoLatLon(double easting, double northing, int zoneNumber, char zoneLetter)
 {
   if (zoneNumber < 1 || zoneNumber > 60)
     return {};
@@ -245,45 +263,22 @@ std::optional<ms::LatLon> UTMtoLatLon(int easting, int northing, int zoneNumber,
   if (!northern)
     y -= 10000000.0;
 
-  double const m = y / K0;
-  double const mu = m / (R * M1);
+  double const xi = y / (kScale * kRectifyingRadius);
+  double const eta = x / (kScale * kRectifyingRadius);
+  double xiPrime = xi;
+  double etaPrime = eta;
+  for (size_t i = 0; i < kBeta.size(); ++i)
+  {
+    double const order = 2.0 * (i + 1);
+    xiPrime -= kBeta[i] * std::sin(order * xi) * std::cosh(order * eta);
+    etaPrime -= kBeta[i] * std::cos(order * xi) * std::sinh(order * eta);
+  }
 
-  double const p_rad = (mu + P2 * sin(2.0 * mu) + P3 * sin(4.0 * mu) + P4 * sin(6.0 * mu) + P5 * sin(8.0 * mu));
-
-  double const p_sin = sin(p_rad);
-  double const p_sin2 = p_sin * p_sin;
-
-  double const p_cos = cos(p_rad);
-
-  double const p_tan = p_sin / p_cos;
-  double const p_tan2 = p_tan * p_tan;
-  double const p_tan4 = p_tan2 * p_tan2;
-
-  double const ep_sin = 1 - E * p_sin2;
-  double const ep_sin_sqrt = sqrt(1 - E * p_sin2);
-
-  double const n = R / ep_sin_sqrt;
-  double const r = (1 - E) / ep_sin;
-
-  double const c = E_P2 * p_cos * p_cos;
-  double const c2 = c * c;
-
-  double const d = x / (n * K0);
-  double const d2 = d * d;
-  double const d3 = d2 * d;
-  double const d4 = d3 * d;
-  double const d5 = d4 * d;
-  double const d6 = d5 * d;
-
-  double const latitude =
-      (p_rad - (p_tan / r) * (d2 / 2.0 - d4 / 24.0 * (5.0 + 3.0 * p_tan2 + 10.0 * c - 4.0 * c2 - 9.0 * E_P2)) +
-       d6 / 720.0 * (61.0 + 90.0 * p_tan2 + 298.0 * c + 45.0 * p_tan4 - 252.0 * E_P2 - 3.0 * c2));
-
-  double longitude = (d - d3 / 6.0 * (1.0 + 2.0 * p_tan2 + c) +
-                      d5 / 120.0 * (5.0 - 2.0 * c + 28.0 * p_tan2 - 3.0 * c2 + 8.0 * E_P2 + 24.0 * p_tan4)) /
-                     p_cos;
-
-  longitude = NormalizeAngle(longitude + math::DegToRad(static_cast<double>(ZoneNumberToCentralLon(zoneNumber))));
+  double const tauPrime = std::sin(xiPrime) / std::hypot(std::sinh(etaPrime), std::cos(xiPrime));
+  double const latitude = std::atan(TauFromTauPrime(tauPrime));
+  double const longitude =
+      NormalizeAngle(std::atan2(std::sinh(etaPrime), std::cos(xiPrime)) +
+                     math::DegToRad(static_cast<double>(ZoneNumberToCentralLon(zoneNumber))));
 
   return ms::LatLon(math::RadToDeg(latitude), math::RadToDeg(longitude));
 }

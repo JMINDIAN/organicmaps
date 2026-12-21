@@ -521,6 +521,7 @@ public class PlacePageController
     case BACK -> onBackBtnClicked();
     case ROUTE_FROM -> onRouteFromBtnClicked();
     case ROUTE_TO -> onRouteToBtnClicked();
+    case TARGET_SET -> onSetAsTargetClicked();
     case ROUTE_ADD, ROUTE_APPEND -> onRouteAddBtnClicked();
     case ROUTE_REPLACE -> onRouteReplaceBtnClicked();
     case ROUTE_REMOVE -> onRouteRemoveBtnClicked();
@@ -617,6 +618,14 @@ public class PlacePageController
     }
     else
       commitRoutePoint(RouteMarkType.Start, mMapObject);
+  }
+
+  private void onSetAsTargetClicked()
+  {
+    if (mMapObject == null || !mMapObject.isBookmark())
+      return;
+    ((MwmActivity) requireActivity()).setTarget(mMapObject.getLat(), mMapObject.getLon(), mMapObject.getTitle());
+    close();
   }
 
   private void onRouteToBtnClicked()
@@ -776,6 +785,8 @@ public class PlacePageController
             buttons.add(mapObject.isBookmark() ? PlacePageButtons.ButtonType.BOOKMARK_DELETE
                                                : PlacePageButtons.ButtonType.BOOKMARK_SAVE);
         }
+        if (mapObject.isBookmark())
+          buttons.add(PlacePageButtons.ButtonType.TARGET_SET);
       }
     }
     mViewModel.setCurrentButtons(buttons);

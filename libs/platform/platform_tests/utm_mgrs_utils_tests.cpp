@@ -26,17 +26,31 @@ UNIT_TEST(FormatUTM)
   TEST_EQUAL(FormatUTM(-34.81449, -58.54016), "21H 359135.445 6146447.906", ());
   TEST_EQUAL(FormatUTM(36.2361322, -115.0820944), "11S 672349.274 4011844.975", ());
 
-  TEST_EQUAL(FormatUTM(50.77535, 6.08389), "32U 294408.917 5628897.998", ());
+  TEST_EQUAL(FormatUTM(50.77535, 6.08389), "32U 294408.917 5628897.997", ());
   TEST_EQUAL(FormatUTM(40.71435, -74.00597), "18T 583959.959 4507523.087", ());
   TEST_EQUAL(FormatUTM(-41.28646, 174.77624), "60G 313784.306 5427057.322", ());
   TEST_EQUAL(FormatUTM(-33.92487, 18.42406), "34H 261877.816 6243185.589", ());
   TEST_EQUAL(FormatUTM(-32.89018, -68.84405), "19H 514586.228 6360876.825", ());
   TEST_EQUAL(FormatUTM(64.83778, -147.71639), "6W 466013.272 7190567.999", ());
-  TEST_EQUAL(FormatUTM(56.79680, -5.00601), "30V 377485.766 6296561.855", ());
+  TEST_EQUAL(FormatUTM(56.79680, -5.00601), "30V 377485.766 6296561.854", ());
   TEST_EQUAL(FormatUTM(84, -5.00601), "30X 476594.340 9328501.362", ());
 
   TEST_EQUAL(FormatUTM(84.644103, 3.000009), "", ());  // Latitude limit exceeded.
   TEST_EQUAL(FormatUTM(12.016469, 188.0), "", ());
+}
+
+UNIT_TEST(UTMtoLatLon_RetainsFractionalMeters)
+{
+  auto const known = UTMtoLatLon(294408.917152192, 5628897.997443236, 32, 'U');
+  auto const precise = UTMtoLatLon(500000.125, 4649776.375, 15, 'T');
+  auto const rounded = UTMtoLatLon(500000, 4649776, 15, 'T');
+  TEST(known.has_value(), ());
+  TEST_ALMOST_EQUAL_ABS(known->m_lat, 50.77535, 1e-10, ());
+  TEST_ALMOST_EQUAL_ABS(known->m_lon, 6.08389, 1e-10, ());
+  TEST(precise.has_value(), ());
+  TEST(rounded.has_value(), ());
+  TEST_NOT_EQUAL(precise->m_lat, rounded->m_lat, ());
+  TEST_NOT_EQUAL(precise->m_lon, rounded->m_lon, ());
 }
 
 UNIT_TEST(FormatMGRS)

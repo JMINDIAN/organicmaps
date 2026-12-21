@@ -53,6 +53,7 @@
 #include "platform/platform.hpp"
 #include "platform/preferred_languages.hpp"
 #include "platform/settings.hpp"
+#include "platform/utm_mgrs_utils.hpp"
 
 #include "base/assert.hpp"
 #include "base/file_name_utils.hpp"
@@ -1168,6 +1169,30 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetScreenRectCen
   env->SetDoubleArrayRegion(jLatLon, 0, 2, latlon);
 
   return jLatLon;
+}
+
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetScreenPointFromLatLon(JNIEnv * env, jclass,
+                                                                                          jdouble lat, jdouble lon)
+{
+  m2::PointD const point = frm()->GtoP(mercator::FromLatLon(lat, lon));
+  double const xy[] = {point.x, point.y};
+  jdoubleArray result = env->NewDoubleArray(2);
+  env->SetDoubleArrayRegion(result, 0, 2, xy);
+  return result;
+}
+
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeUtmToLatLon(JNIEnv * env, jclass, jdouble easting,
+                                                                            jdouble northing, jint zoneNumber,
+                                                                            jchar zoneLetter)
+{
+  auto const latLon = utm_mgrs_utils::UTMtoLatLon(easting, northing, zoneNumber, static_cast<char>(zoneLetter));
+  if (!latLon)
+    return nullptr;
+
+  double const coordinates[] = {latLon->m_lat, latLon->m_lon};
+  jdoubleArray result = env->NewDoubleArray(2);
+  env->SetDoubleArrayRegion(result, 0, 2, coordinates);
+  return result;
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRestoreDownloadQueue(JNIEnv * env, jclass)

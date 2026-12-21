@@ -14,6 +14,7 @@
 #include "base/timer.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -733,6 +734,60 @@ bool ParsePoint(std::string_view s, char const * delim, m2::PointD & pt)
   return ParsePoint(s, delim, pt, dummyAltitude);
 }
 
+bool LooksLikeCoordinateName(std::string const & name)
+{
+  strings::SimpleTokenizer iter(name, ",");
+  double first;
+  double second;
+  if (!iter || !strings::to_double(*iter, first) || !++iter || !strings::to_double(*iter, second) || ++iter)
+    return false;
+
+  return (std::abs(first) <= 90.0 && std::abs(second) <= 180.0) ||
+         (std::abs(second) <= 90.0 && std::abs(first) <= 180.0);
+}
+
+std::string GetDescriptionName(std::string const & description)
+{
+  std::string lower = description;
+  strings::AsciiToLower(lower);
+  size_t const boldStart = lower.find("<b");
+  if (boldStart != std::string::npos)
+  {
+    size_t const contentStart = lower.find('>', boldStart);
+    size_t const contentEnd = contentStart == std::string::npos ? std::string::npos : lower.find("</b>", contentStart);
+    if (contentEnd != std::string::npos)
+      return description.substr(contentStart + 1, contentEnd - contentStart - 1);
+  }
+
+  std::string text;
+  bool insideTag = false;
+  for (char c : description)
+  {
+    if (c == '<')
+      insideTag = true;
+    else if (c == '>')
+    {
+      insideTag = false;
+      text.push_back(' ');
+    }
+    else if (!insideTag)
+      text.push_back(c);
+  }
+
+  for (auto const & [encoded, decoded] :
+       {std::pair{"&nbsp;", " "}, std::pair{"&amp;", "&"}, std::pair{"&lt;", "<"}, std::pair{"&gt;", ">"},
+        std::pair{"&quot;", "\""}, std::pair{"&#39;", "'"}})
+  {
+    for (size_t pos = text.find(encoded); pos != std::string::npos; pos = text.find(encoded, pos + decoded.size()))
+      text.replace(pos, std::char_traits<char>::length(encoded), decoded);
+  }
+
+  size_t const lineEnd = text.find_first_of("\r\n");
+  text.resize(lineEnd == std::string::npos ? text.size() : lineEnd);
+  strings::Trim(text);
+  return text;
+}
+
 std::optional<geometry::PointWithAltitude> ParsePointWithAltitude(std::string_view s, char const * delim,
                                                                   bool singleTuple = false)
 {
@@ -793,6 +848,7 @@ void KmlParser::ResetPoint()
   m_styleId.clear();
   m_mapStyleId.clear();
   m_styleUrlKey.clear();
+  m_extendedDataValue.clear();
 
   m_featureTypes.clear();
   m_customName.clear();
@@ -1154,6 +1210,17 @@ void KmlParser::Pop(std::string_view)
 
   if (tag == kPlacemark)
   {
+    std::string & defaultName = m_name[kDefaultLang];
+    if (defaultName.empty() || LooksLikeCoordinateName(defaultName))
+    {
+      std::string fallback = GetDescriptionName(GetDefaultStr(m_description));
+      if (fallback.empty())
+        fallback = m_extendedDataValue;
+      strings::Trim(fallback);
+      if (!fallback.empty())
+        defaultName = std::move(fallback);
+    }
+
     if (!m_areaPolygons.empty())
     {
       if (!m_invalidArea && NormalizeAreaGeometry(m_areaPolygons))
@@ -1680,6 +1747,11 @@ void KmlParser::CharData(std::string & value)
       {
         m_currentTrackStopName = value;
       }
+    }
+    else if (pppTag == kPlacemark && ppTag == kExtendedData &&
+             ((prevTag == "Data" && currTag == "value") || currTag == "SimpleData") && m_extendedDataValue.empty())
+    {
+      m_extendedDataValue = value;
     }
   }
 }

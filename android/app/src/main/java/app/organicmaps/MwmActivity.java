@@ -23,12 +23,15 @@ import android.location.Location;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.SystemBarStyle;
@@ -82,6 +85,7 @@ import app.organicmaps.sdk.MapRenderingListener;
 import app.organicmaps.sdk.PlacePageActivationListener;
 import app.organicmaps.sdk.Router;
 import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
+import app.organicmaps.sdk.bookmarks.data.DistanceAndAzimut;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.bookmarks.data.TrackRecording;
 import app.organicmaps.sdk.display.DisplayChangedListener;
@@ -121,12 +125,14 @@ import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
+import app.organicmaps.widget.MapTargetLineView;
 import app.organicmaps.widget.menu.NavMenu;
 import app.organicmaps.widget.placepage.PlacePageController;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Objects;
 
 public class MwmActivity extends BaseMwmFragmentActivity
@@ -156,6 +162,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   private static final String POWER_SAVE_DISCLAIMER_SHOWN = "POWER_SAVE_DISCLAIMER_SHOWN";
   private static final String TRACK_RECORDING_PP_OPENED = "TRACK_RECORDING_PP_OPENED";
+  private static final String TARGET_LAT = "map_target_lat";
+  private static final String TARGET_LON = "map_target_lon";
+  private static final String TARGET_NAME = "map_target_name";
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   @NonNull
@@ -188,6 +197,21 @@ public class MwmActivity extends BaseMwmFragmentActivity
 
   @Nullable
   private Dialog mAlertDialog;
+  @Nullable
+  private TextView mCoordinateReadout;
+  @Nullable
+  private TextView mTargetReadout;
+  @Nullable
+  private MapTargetLineView mTargetLineView;
+  @Nullable
+  private Runnable mCoordinateRefreshRunnable;
+  @Nullable
+  private Location mLatestLocation;
+  private final Handler mCoordinateRefreshHandler = new Handler(Looper.getMainLooper());
+  private double mTargetLat = Double.NaN;
+  private double mTargetLon = Double.NaN;
+  @Nullable
+  private String mTargetName;
 
   @SuppressWarnings("NotNullFieldNotInitialized")
   private ActivityResultLauncher<String[]> mLocationPermissionRequest;
@@ -536,6 +560,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mIntentConsumed = isIntentConsumed(savedInstanceState, getIntent());
 
     setContentView(R.layout.activity_map);
+    setupCoordinateOverlay();
     makeNavigationBarTransparentInLightMode();
 
     mRoutingPlanViewModel = new ViewModelProvider(this).get(RoutingPlanViewModel.class);
@@ -1021,11 +1046,155 @@ public class MwmActivity extends BaseMwmFragmentActivity
       processIntent();
   }
 
+  private void setupCoordinateOverlay()
+  {
+    mCoordinateReadout = findViewById(R.id.coordinate_readout);
+    mTargetReadout = findViewById(R.id.target_readout);
+    mTargetLineView = findViewById(R.id.map_target_line);
+    findViewById(R.id.add_point).setOnClickListener(view -> showCoordinateInputDialog());
+    mLatestLocation = MwmApplication.from(this).getLocationHelper().getSavedLocation();
+    restoreTarget();
+    mCoordinateRefreshRunnable = new Runnable()
+    {
+      @Override
+      public void run()
+      {
+        updateCoordinateOverlay();
+        mCoordinateRefreshHandler.postDelayed(this, 250);
+      }
+    };
+  }
+
+  private void restoreTarget()
+  {
+    final var prefs = MwmApplication.prefs(this);
+    final String lat = prefs.getString(TARGET_LAT, null);
+    final String lon = prefs.getString(TARGET_LON, null);
+    if (lat == null || lon == null)
+      return;
+
+    try
+    {
+      final double constLat = Double.parseDouble(lat);
+      final double constLon = Double.parseDouble(lon);
+      if (Double.isFinite(constLat) && Double.isFinite(constLon) && constLat >= -85.05112878 &&
+          constLat <= 85.05112878 && constLon >= -180 && constLon <= 180)
+      {
+        mTargetLat = constLat;
+        mTargetLon = constLon;
+        mTargetName = prefs.getString(TARGET_NAME, null);
+      }
+    }
+    catch (NumberFormatException e)
+    {
+      Logger.e(TAG, "Ignoring invalid saved target coordinates", e);
+      prefs.edit().remove(TARGET_LAT).remove(TARGET_LON).remove(TARGET_NAME).apply();
+    }
+  }
+
+  private void updateCoordinateOverlay()
+  {
+    if (!Map.isEngineCreated() || mCoordinateReadout == null)
+      return;
+
+    final double[] center = Framework.nativeGetScreenRectCenter();
+    final String utm = Framework.nativeFormatLatLon(center[0], center[1], Framework.COORDINATES_FORMAT_UTM);
+    if (utm != null)
+      mCoordinateReadout.setText(getString(R.string.coordinate_center_utm, utm));
+    else
+    {
+      final String decimal = Framework.nativeFormatLatLon(center[0], center[1], Framework.COORDINATES_FORMAT_DECIMAL);
+      mCoordinateReadout.setText(getString(R.string.coordinate_center_latlon, decimal));
+    }
+
+    if (mTargetReadout == null || mTargetLineView == null || !Double.isFinite(mTargetLat) ||
+        !Double.isFinite(mTargetLon))
+      return;
+
+    if (mLatestLocation == null)
+    {
+      mTargetReadout.setText(R.string.target_waiting_for_location);
+      mTargetLineView.setMeasurement(null, mTargetLat, mTargetLon);
+      mTargetReadout.setVisibility(View.VISIBLE);
+      return;
+    }
+
+    final DistanceAndAzimut measurement = Framework.nativeGetDistanceAndAzimuthFromLatLon(
+        mTargetLat, mTargetLon, mLatestLocation.getLatitude(), mLatestLocation.getLongitude(), 0.0);
+    final double bearing = Math.toDegrees(measurement.getAzimuth());
+    final String measurementText =
+        getString(R.string.target_measurement, measurement.getDistance().toString(this), bearing);
+    mTargetReadout.setText(TextUtils.isEmpty(mTargetName) ? measurementText : mTargetName + ": " + measurementText);
+    mTargetReadout.setVisibility(View.VISIBLE);
+    mTargetLineView.setMeasurement(mLatestLocation, mTargetLat, mTargetLon);
+  }
+
+  private void showCoordinateInputDialog()
+  {
+    final EditText input = new EditText(this);
+    input.setSingleLine(true);
+    input.setHint(R.string.coordinate_input_hint);
+    input.setPadding(dimen(this, R.dimen.margin_base), dimen(this, R.dimen.margin_half),
+                     dimen(this, R.dimen.margin_base), dimen(this, R.dimen.margin_half));
+
+    new MaterialAlertDialogBuilder(this, R.style.MwmTheme_AlertDialog)
+        .setTitle(R.string.add_point)
+        .setView(input)
+        .setNegativeButton(R.string.cancel, null)
+        .setPositiveButton(R.string.add_point, (dialog, which) -> applyTypedCoordinate(input.getText().toString(), false))
+        .setNeutralButton(R.string.set_as_target,
+                          (dialog, which) -> applyTypedCoordinate(input.getText().toString(), true))
+        .show();
+  }
+
+  private void applyTypedCoordinate(@NonNull String text, boolean setAsTarget)
+  {
+    final double[] coordinates = CoordinateInputParser.parse(text);
+    if (coordinates == null)
+    {
+      Toast.makeText(this, R.string.invalid_coordinate, Toast.LENGTH_LONG).show();
+      return;
+    }
+
+    if (setAsTarget)
+    {
+      final String name = Framework.nativeFormatLatLon(coordinates[0], coordinates[1],
+                                                        Framework.COORDINATES_FORMAT_DECIMAL);
+      setTarget(coordinates[0], coordinates[1], name);
+      return;
+    }
+
+    BookmarkManager.INSTANCE.addNewBookmark(coordinates[0], coordinates[1]);
+  }
+
+  public void setTarget(double lat, double lon, @Nullable String name)
+  {
+    if (!Double.isFinite(lat) || !Double.isFinite(lon) || lat < -85.05112878 || lat > 85.05112878 || lon < -180 ||
+        lon > 180)
+    {
+      Toast.makeText(this, R.string.invalid_coordinate, Toast.LENGTH_LONG).show();
+      return;
+    }
+
+    mTargetLat = lat;
+    mTargetLon = lon;
+    mTargetName = name;
+    MwmApplication.prefs(this)
+        .edit()
+        .putString(TARGET_LAT, Double.toString(lat))
+        .putString(TARGET_LON, Double.toString(lon))
+        .putString(TARGET_NAME, name)
+        .apply();
+    updateCoordinateOverlay();
+  }
+
   @CallSuper
   @Override
   protected void onResume()
   {
     super.onResume();
+    if (mCoordinateRefreshRunnable != null)
+      mCoordinateRefreshHandler.post(mCoordinateRefreshRunnable);
     ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     makeNavigationBarTransparentInLightMode();
@@ -1090,6 +1259,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   protected void onPause()
   {
+    if (mCoordinateRefreshRunnable != null)
+      mCoordinateRefreshHandler.removeCallbacks(mCoordinateRefreshRunnable);
     if (mOnmapDownloader != null)
       mOnmapDownloader.onPause();
     MwmApplication.from(this).getSensorHelper().removeListener(this);
@@ -1703,6 +1874,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onLocationUpdated(@NonNull Location location)
   {
     dismissLocationErrorDialog();
+    mLatestLocation = new Location(location);
+    updateCoordinateOverlay();
 
     final RoutingController routing = RoutingController.get();
     if (!routing.isNavigating())

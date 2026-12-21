@@ -2274,6 +2274,12 @@ void BookmarkManager::LoadBookmarkRoutine(std::string const & filePath, bool isT
 
       if (kmlData && kmlData->HasContent())
       {
+        if (GetFileType(filePath) == FileType::Kmz)
+        {
+          kmlData->m_categoryData.m_name.clear();
+          kml::SetDefaultStr(kmlData->m_categoryData.m_name, base::GetNameFromFullPathWithoutExt(filePath));
+        }
+
         // Set last modified date for imported tracks before saving them, if it wasn't set in KML/GPX file.
         if (kmlData->m_categoryData.m_lastModified == kml::Timestamp{})
           kmlData->m_categoryData.m_lastModified = FileModificationTimestamp(filePath);
