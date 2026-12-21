@@ -61,7 +61,7 @@ jobs:
       - name: Assemble debug APKs
         shell: bash
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug -PskipPlayPublishing
 
       - name: Upload debug APKs
         uses: actions/upload-artifact@v7
