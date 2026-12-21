@@ -499,14 +499,18 @@ UNIT_TEST(Kml_Import_PlaceMarkFallbackNames)
       "<Point><coordinates>8.6,47.3</coordinates></Point></Placemark>"
       "<Placemark><ExtendedData><Data name=\"title\"><value>Extended title</value></Data></ExtendedData>"
       "<Point><coordinates>8.7,47.4</coordinates></Point></Placemark>"
+      "<Placemark><ExtendedData><SchemaData><SimpleData name=\"title\">Schema "
+      "title</SimpleData></SchemaData></ExtendedData>"
+      "<Point><coordinates>8.9,47.5</coordinates></Point></Placemark>"
       "<Placemark><name>Useful name</name><description>Ignored description</description>"
       "<Point><coordinates>8.8,47.5</coordinates></Point></Placemark>"));
 
-  TEST_EQUAL(data.m_bookmarksData.size(), 4, ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 5, ());
   TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[0].m_name), "Lake View", ());
   TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[1].m_name), "First line", ());
   TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[2].m_name), "Extended title", ());
-  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[3].m_name), "Useful name", ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[3].m_name), "Schema title", ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[4].m_name), "Useful name", ());
 }
 
 UNIT_TEST(Kml_Import_LineStringDoesNotCreateBookmarksForVertices)
