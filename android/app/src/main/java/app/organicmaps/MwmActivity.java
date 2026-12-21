@@ -1121,8 +1121,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
     final DistanceAndAzimut measurement = Framework.nativeGetDistanceAndAzimuthFromLatLon(
         mTargetLat, mTargetLon, mLatestLocation.getLatitude(), mLatestLocation.getLongitude(), 0.0);
     final double bearing = Math.toDegrees(measurement.getAzimuth());
+    final double distanceMeters = Framework.nativeGetDistanceInMetersFromLatLon(
+        mTargetLat, mTargetLon, mLatestLocation.getLatitude(), mLatestLocation.getLongitude());
+    final String preciseDistance = String.format(Locale.US, "%.3f\u00a0%s", distanceMeters, getString(R.string.m));
     final String measurementText =
-        getString(R.string.target_measurement, measurement.getDistance().toString(this), bearing);
+        getString(R.string.target_measurement, preciseDistance, bearing);
     mTargetReadout.setText(TextUtils.isEmpty(mTargetName) ? measurementText : mTargetName + ": " + measurementText);
     mTargetReadout.setVisibility(View.VISIBLE);
     mTargetLineView.setMeasurement(mLatestLocation, mTargetLat, mTargetLon);

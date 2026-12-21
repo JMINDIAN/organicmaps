@@ -127,6 +127,8 @@ public class Framework
                                                                                double srcLat, double srcLon,
                                                                                double north);
 
+  public static native double nativeGetDistanceInMetersFromLatLon(double lat1, double lon1, double lat2, double lon2);
+
   // Stable id of place_page::CoordinatesFormat::LatLonDecimal - the always-available default format.
   // Keep in sync with the C++ enum in libs/map/place_page_info.hpp.
   public static final int COORDINATES_FORMAT_DECIMAL = 1;
