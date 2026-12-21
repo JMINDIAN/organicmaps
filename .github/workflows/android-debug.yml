@@ -1,0 +1,72 @@
+name: Android Debug
+on:
+  workflow_dispatch: # Manual trigger
+  push:
+    branches:
+      - master
+    paths:
+      # Common inputs
+      - .gitattributes
+      - .gitmodules
+      - '*.h'
+      - '*.hpp'
+      - 3party/**
+      - data/**
+      - libs/**
+      # Android inputs
+      - .github/workflows/android-debug.yml
+      - android/**
+      - CMakeLists.txt
+      - cmake/**
+      - tools/unix/version.sh
+      # Common exclusions
+      - '!**/*.md'
+      - '!**/*_tests/**'
+      - '!data/borders/**'
+      - '!data/organic_maps_emoji/**'
+      - '!data/strings/**'
+      - '!data/test_data/**'
+      # Android exclusions
+      - '!android/app/src/*/play/**'
+      - '!libs/platform/*apple*'
+      - '!libs/platform/*_ios*'
+      - '!libs/platform/*_linux*'
+      - '!libs/platform/*_mac*'
+      - '!libs/platform/*qt*'
+      - '!libs/platform/*_win*'
+
+env:
+  JAVA_HOME: /usr/lib/jvm/temurin-21-jdk-amd64
+
+jobs:
+  android-debug:
+    name: Android Debug
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install build tools and dependencies
+        shell: bash
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build
+
+      - name: Checkout sources
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 100
+
+      - name: Parallel submodules checkout
+        shell: bash
+        run: git submodule update --depth 1 --init --recursive --jobs=$(($(nproc) * 20))
+
+      - name: Assemble debug APKs
+        shell: bash
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload debug APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-debug-apks
+          path: android/app/build/outputs/apk/**/OrganicMaps-*.apk
+          if-no-files-found: error
+          retention-days: 30
